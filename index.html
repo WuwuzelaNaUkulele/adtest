@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Test blokowania reklam</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#111827; color:#e5e7eb; margin:2rem; }
+  table { border-collapse: collapse; width: 100%; max-width: 800px; }
+  td, th { padding: 8px 12px; border-bottom: 1px solid #374151; text-align: left; }
+  .ok { color:#22c55e; } .blocked { color:#ef4444; } .pending { color:#9ca3af; }
+  #summary { font-size: 1.3rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<h1>Test blokowania reklam (DNS)</h1>
+<p>Zielony = połączenie udane (NIE zablokowane). Czerwony = zablokowane lub błąd.</p>
+<div id="summary">Testowanie...</div>
+<table>
+  <thead><tr><th>Domena</th><th>Wynik</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+const domains = [
+  "doubleclick.net",
+  "googlesyndication.com",
+  "googleadservices.com",
+  "adservice.google.com",
+  "pagead2.googlesyndication.com",
+  "ads.yahoo.com",
+  "adnxs.com",
+  "criteo.com",
+  "taboola.com",
+  "outbrain.com",
+  "scorecardresearch.com",
+  "ad.doubleclick.net",
+  "app-measurement.com",
+  "amazon-adsystem.com",
+  "moatads.com",
+  "ads.linkedin.com"
+];
+
+const TIMEOUT = 4000;
+const rows = document.getElementById("rows");
+const summary = document.getElementById("summary");
+let blocked = 0;
+
+function check(domain) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const timer = setTimeout(() => { img.src = ""; resolve(false); }, TIMEOUT);
+    img.onload = () => { clearTimeout(timer); resolve(true); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = "https://" + domain + "/favicon.ico?t=" + Date.now();
+  });
+}
+
+(async () => {
+  const results = [];
+  for (const d of domains) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${d}</td><td class="pending">sprawdzanie...</td>`;
+    rows.appendChild(tr);
+    const reachable = await check(d);
+    const cell = tr.querySelector("td:last-child");
+    if (reachable) {
+      cell.textContent = "połączono (NIE zablokowane)";
+      cell.className = "ok";
+    } else {
+      cell.textContent = "zablokowane / błąd";
+      cell.className = "blocked";
+      blocked++;
+    }
+    results.push(reachable);
+  }
+  summary.textContent = `Zablokowano: ${blocked} z ${domains.length} (${Math.round(blocked / domains.length * 100)}%)`;
+})();
+</script>
+</body>
+</html>
